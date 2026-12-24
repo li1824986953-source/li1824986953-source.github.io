@@ -2,6 +2,29 @@
 (() => {
   const mobile=matchMedia('(max-width: 767px), (pointer: coarse)');
   const videos=[...document.querySelectorAll('.work_wrap video[data-preview-src]')];
+  const stages=document.querySelectorAll('.work_trigger[data-project]');
+  function loadCover(stage){
+    const card=document.querySelector(`.work_item[data-project="${stage.dataset.project}"]`);
+    for(const container of [stage,card]){
+      container?.querySelectorAll('[data-cover]').forEach(image=>{
+        const attr=image.matches('source')?'srcset':'src';
+        image.setAttribute(attr,image.dataset.cover);
+        image.removeAttribute('data-cover');
+      });
+    }
+  }
+  if('IntersectionObserver' in window){
+    const nearby=new IntersectionObserver(entries=>{
+      for(const entry of entries){
+        if(!entry.isIntersecting)continue;
+        loadCover(entry.target);
+        nearby.unobserve(entry.target);
+      }
+    },{rootMargin:'150% 0px'});
+    stages.forEach(stage=>nearby.observe(stage));
+  }else{
+    stages.forEach(loadCover);
+  }
   function syncMedia(){
     videos.forEach(video=>{
       if(mobile.matches){

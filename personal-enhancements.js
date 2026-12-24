@@ -213,7 +213,10 @@
       let active=false,hovered=false,focused=false;
       const sync=()=>{
         if(touchNavigation.matches||!active||(!hovered&&!focused)||document.hidden||reducedMotion.matches){video.pause();return;}
-        if(!video.getAttribute('src'))video.src=video.dataset.previewSrc;
+        if(!video.getAttribute('src')){
+          if(video.dataset.poster)video.poster=video.dataset.poster;
+          video.src=video.dataset.previewSrc;
+        }
         video.muted=true;video.play().catch(()=>{});
       };
       visual.addEventListener('mouseenter',()=>{hovered=true;sync();});
