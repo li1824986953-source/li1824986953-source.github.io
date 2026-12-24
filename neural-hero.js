@@ -18,7 +18,7 @@ if (intro) {
   aperture.className='neural-aperture';aperture.setAttribute('aria-hidden','true');
   intro.querySelector('.neural-stage').append(aperture);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const settings = { incomingSpeed:1500, outgoingSpeed:2100, hitRadius:7, maxPackets:500, samples:64, dragSensitivity:.005, driftAmplitude:.11, driftSpeed:.42 };
+  const settings = { incomingSpeed:1500, outgoingSpeed:2100, hitRadius:7, maxPackets:500, samples:36, dragSensitivity:.005, driftAmplitude:.11, driftSpeed:.42 };
   let motionTime=0;
   let yaw=0,pitch=0,targetYaw=0,targetPitch=0,drag=null,suppressClick=false,rotations=0;
   let touchGesture=null,touchSequence=false,touchZoom=1,targetTouchZoom=1,touchRoll=0,targetTouchRoll=0,ignoreTouchClickUntil=0;
@@ -29,7 +29,7 @@ if (intro) {
   const lerp=(a,b,t)=>a+(b-a)*t;
   const ease=t=>t*t*(3-2*t);
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,(a.z||0)-(b.z||0));
-  function project(point) {
+  function project(point, output={}) {
     let x=point.x-width/2,y=point.y-height/2,z=point.z||0;
     if(!reduced.matches) {
       // A continuous spatial field bends every wire differently. Shared junctions and
@@ -46,7 +46,11 @@ if (intro) {
     const yy=y*Math.cos(pitch)-zz*Math.sin(pitch),depth=y*Math.sin(pitch)+zz*Math.cos(pitch);
     const focal=Math.hypot(width,height)*2.9,zoom=clamp(focal/(focal-depth),.45,2.5);
     const roll=mobile.matches?touchRoll:0,sceneZoom=mobile.matches?touchZoom:1;
-    return {x:width/2+(xx*Math.cos(roll)-yy*Math.sin(roll))*zoom*sceneZoom,y:height/2+(xx*Math.sin(roll)+yy*Math.cos(roll))*zoom*sceneZoom,z:depth,zoom:zoom*sceneZoom};
+    output.x=width/2+(xx*Math.cos(roll)-yy*Math.sin(roll))*zoom*sceneZoom;
+    output.y=height/2+(xx*Math.sin(roll)+yy*Math.cos(roll))*zoom*sceneZoom;
+    output.z=depth;
+    output.zoom=zoom*sceneZoom;
+    return output;
   }
   function seeded(seed) { return ()=> { seed|=0;seed=seed+0x6D2B79F5|0;let n=Math.imul(seed^seed>>>15,1|seed);n=n+Math.imul(n^n>>>7,61|n)^n;return ((n^n>>>14)>>>0)/4294967296; }; }
   function measure(points) {
@@ -60,7 +64,7 @@ if (intro) {
     return {x:lerp(path.points[i-1].x,path.points[i].x,t),y:lerp(path.points[i-1].y,path.points[i].y,t),z:lerp(path.points[i-1].z||0,path.points[i].z||0,t)};
   }
   function makeEdge(points,parent=null,join=0,alpha=.3) {
-    const edge={...measure(points),parent,join,alpha,lastTouch:-10,offset:parent?parent.offset+join:0,weight:parent?(parent.parent ? .48 : .85):1.75};edges.push(edge);return edge;
+    const edge={...measure(points),screen:points.map(()=>({})),parent,join,alpha,lastTouch:-10,offset:parent?parent.offset+join:0,weight:parent?(parent.parent ? .48 : .85):1.75};edges.push(edge);return edge;
   }
   function curve(a,b,bend,phase) {
     const dx=b.x-a.x,dy=b.y-a.y,dz=(b.z||0)-(a.z||0),len=Math.hypot(dx,dy,dz)||1;
@@ -69,7 +73,7 @@ if (intro) {
     const binormal={x:dir.y*normal.z-dir.z*normal.y,y:dir.z*normal.x-dir.x*normal.z,z:dir.x*normal.y-dir.y*normal.x};
     // The narrow screen needs fewer samples to describe the same curved wire;
     // keep every branch while halving the mobile projection work.
-    const samples=mobile.matches?32:settings.samples;
+    const samples=mobile.matches?26:settings.samples;
     return Array.from({length:samples+1},(_,i)=>{
       const t=i/samples;
       const offset=Math.sin(Math.PI*t)*bend+Math.sin(t*Math.PI*3+phase)*Math.sin(Math.PI*t)*bend*.28;
@@ -204,7 +208,10 @@ if (intro) {
     if(event.target.closest('a,button')||performance.now()-lastHit<18)return;
     let hits=0;const now=performance.now();
     for(const edge of edges) {
-      if(now-edge.lastTouch<220)continue;
+      if(now-edge.lastTouch<220||!edge.visible)continue;
+      const margin=settings.hitRadius;
+      if(Math.max(previous.x,point.x)<edge.left-margin||Math.min(previous.x,point.x)>edge.right+margin||
+         Math.max(previous.y,point.y)<edge.top-margin||Math.min(previous.y,point.y)>edge.bottom+margin)continue;
       for(let i=1;i<edge.points.length;i++) {
         const u=segmentNear(previous,point,edge.screen[i-1],edge.screen[i]);
         if(u!==null){collect(edge,lerp(edge.lengths[i-1],edge.lengths[i],u),now);hits++;break;}
@@ -220,26 +227,34 @@ if (intro) {
     if(packet.d>packet.path.total+tail) return false;
     if(packet.inward && packet.d>=packet.path.total && !packet.merged) {packet.merged=true;absorbed++;light=Math.min(1,light+.35);scaleVelocity+=.12;}
     const head=Math.min(packet.d,packet.path.total),from=Math.max(0,packet.d-tail);
-    if(batch) {
-      if(from>=head)return true;
-      // Reuse the wire's projected geometry. All mobile signals share four
-      // strokes per frame instead of nine blurred strokes for every signal.
-      const screenPath={...packet.path,points:packet.path.screen||packet.path.points.map(project)};
-      for(let i=0;i<3;i++) {
-        const a=at(screenPath,lerp(from,head,i/3)),b=at(screenPath,lerp(from,head,(i+1)/3));
-        batch.halo.moveTo(a.x,a.y);batch.halo.lineTo(b.x,b.y);
-        batch.bands[i].moveTo(a.x,a.y);batch.bands[i].lineTo(b.x,b.y);
-      }
-      return true;
+    if(from>=head||packet.path.visible===false)return true;
+    // Reuse projected wires. Inward routes span several wires, so project only
+    // the four points needed for the moving tail.
+    const path=packet.path;
+    const screenPath=path.screen ? {points:path.screen,lengths:path.lengths,total:path.total} : null;
+    const sample=d=>screenPath ? at(screenPath,d) : project(at(path,d));
+    let previous=sample(from);
+    batch.halo.moveTo(previous.x,previous.y);
+    for(let i=0;i<batch.bands.length;i++) {
+      const next=sample(lerp(from,head,(i+1)/batch.bands.length));
+      batch.halo.lineTo(next.x,next.y);
+      batch.bands[i].moveTo(previous.x,previous.y);
+      batch.bands[i].lineTo(next.x,next.y);
+      previous=next;
     }
-    ctx.save();ctx.lineCap='round';ctx.shadowColor='#fff';ctx.shadowBlur=reduced.matches?3:13;
-    for(let i=0;i<9;i++) {
-      const d0=lerp(from,head,i/9),d1=lerp(from,head,(i+1)/9);if(d0>d1)continue;
-      const a=project(at(packet.path,d0)),b=project(at(packet.path,d1));
-      ctx.strokeStyle=`rgba(255,255,255,${(i+1)/9*.95})`;ctx.lineWidth=.6+i*.12;
-      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+    return true;
+  }
+  function projectEdge(edge) {
+    let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
+    for(let i=0;i<edge.points.length;i++){
+      const p=project(edge.points[i],edge.screen[i]);
+      left=Math.min(left,p.x);right=Math.max(right,p.x);
+      top=Math.min(top,p.y);bottom=Math.max(bottom,p.y);
     }
-    ctx.restore();return true;
+    edge.left=left;edge.right=right;edge.top=top;edge.bottom=bottom;
+    edge.visible=right>=-8&&left<=width+8&&bottom>=-8&&top<=height+8;
+    edge.depth=edge.screen[Math.floor(edge.screen.length/2)].z;
+    return edge.visible;
   }
   function frame(now) {
     const dt=Math.min(.04,(now-lastTime)/1000);lastTime=now;
@@ -282,8 +297,7 @@ if (intro) {
       touchZoom=lerp(touchZoom,targetTouchZoom,1-Math.exp(-dt*20));
       touchRoll=lerp(touchRoll,targetTouchRoll,1-Math.exp(-dt*20));
       ctx.clearRect(0,0,width,height);
-      for(const edge of edges){edge.screen=edge.points.map(project);edge.depth=edge.screen[Math.floor(edge.screen.length/2)].z;}
-      const ordered=[...edges].sort((a,b)=>a.depth-b.depth);
+      const ordered=edges.filter(projectEdge).sort((a,b)=>a.depth-b.depth);
       const sceneZoom=mobile.matches?touchZoom:1;
       const coreLight=ctx.createRadialGradient(width/2,height/2,radius*sceneZoom,width/2,height/2,(radius+Math.min(width,height)*.28)*sceneZoom);
       coreLight.addColorStop(0,'rgba(249,249,247,1)');
@@ -297,10 +311,13 @@ if (intro) {
         ctx.beginPath();edge.screen.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();
         ctx.strokeStyle=coreLight;ctx.stroke();
       }
-      const batch=mobile.matches&&packets.length?{halo:new Path2D(),bands:Array.from({length:3},()=>new Path2D())}:null;
+      const batch=packets.length?{halo:new Path2D(),bands:Array.from({length:3},()=>new Path2D())}:null;
       packets=packets.filter(p=>drawPacket(p,dt,batch));
       if(batch) {
         ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+        if(!mobile.matches&&!reduced.matches){
+          ctx.strokeStyle='rgba(255,255,255,.05)';ctx.lineWidth=10;ctx.stroke(batch.halo);
+        }
         ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=5;ctx.stroke(batch.halo);
         batch.bands.forEach((path,i)=>{
           ctx.strokeStyle=`rgba(255,255,255,${.35+i*.3})`;ctx.lineWidth=.8+i*.35;ctx.stroke(path);
