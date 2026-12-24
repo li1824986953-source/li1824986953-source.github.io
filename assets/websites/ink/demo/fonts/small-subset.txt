@@ -1,0 +1,2 @@
+Noto Sans SC, SIL OFL; supplemental glyph subset for small-screen UI.
+See Noto-OFL.txt. Existing large-screen font files are unchanged.

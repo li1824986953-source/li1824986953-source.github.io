@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 220" width="160" height="220">
+  <defs>
+    <!-- frosted glass body: cool edges, pearly centre -->
+    <linearGradient id="glass" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#C9D9F1"/>
+      <stop offset="0.18" stop-color="#E6EFFD"/>
+      <stop offset="0.42" stop-color="#FBFDFF"/>
+      <stop offset="0.72" stop-color="#EEF4FF"/>
+      <stop offset="1" stop-color="#BCD0EE"/>
+    </linearGradient>
+    <linearGradient id="liquid" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="1" stop-color="#B4C2E4" stop-opacity="0.18"/>
+    </linearGradient>
+    <linearGradient id="cap" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#0E0F12"/>
+      <stop offset="0.3" stop-color="#3A3D45"/>
+      <stop offset="0.55" stop-color="#1B1D22"/>
+      <stop offset="1" stop-color="#08090B"/>
+    </linearGradient>
+    <linearGradient id="neck" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#D3E0F3"/>
+      <stop offset="0.5" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#C6D7EF"/>
+    </linearGradient>
+    <radialGradient id="shadow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#2A231C" stop-opacity="0.20"/>
+      <stop offset="1" stop-color="#2A231C" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <ellipse cx="80" cy="203" rx="40" ry="6" fill="url(#shadow)"/>
+
+  <!-- body -->
+  <rect x="50" y="66" width="60" height="134" rx="11" fill="url(#glass)"/>
+  <rect x="50" y="118" width="60" height="82" rx="11" fill="url(#liquid)"/>
+  <rect x="50.5" y="66.5" width="59" height="133" rx="10.5" fill="none" stroke="#2D58C0" stroke-opacity="0.14"/>
+  <!-- printed mark -->
+  <rect x="70" y="150" width="20" height="1.6" rx="0.8" fill="#2D58C0" opacity="0.7"/>
+  <rect x="74" y="156" width="12" height="1" rx="0.5" fill="#040000" opacity="0.25"/>
+  <!-- highlights -->
+  <rect x="58" y="76" width="5" height="112" rx="2.5" fill="#FFFFFF" opacity="0.9"/>
+  <rect x="66" y="80" width="1.6" height="96" rx="0.8" fill="#FFFFFF" opacity="0.6"/>
+  <rect x="101" y="80" width="2.5" height="104" rx="1.25" fill="#FFFFFF" opacity="0.35"/>
+
+  <!-- neck -->
+  <rect x="67" y="54" width="26" height="14" rx="2" fill="url(#neck)"/>
+
+  <!-- cap -->
+  <rect x="62" y="18" width="36" height="38" rx="5" fill="url(#cap)"/>
+  <rect x="68" y="22" width="3" height="30" rx="1.5" fill="#FFFFFF" opacity="0.18"/>
+  <rect x="62" y="52" width="36" height="4" rx="1" fill="#000000" opacity="0.25"/>
+</svg>

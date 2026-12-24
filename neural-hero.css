@@ -1,0 +1,40 @@
+/* Opening scene only. The profile and the native work masks retain their layout. */
+.has-neural-hero .hero_wrap { background:#050506;color:#f4f4f3; }
+.has-neural-hero .base_wrap { display:none; }
+.neural-intro { position:relative;height:220svh;z-index:2;pointer-events:none; }
+.neural-stage { position:sticky;top:0;height:100svh;width:100%;overflow:hidden; }
+.neural-veil { --portal-radius:0px;position:absolute;inset:0;background:#050506;pointer-events:auto;isolation:isolate;mask-image:radial-gradient(circle at 50% 50%,transparent 0 var(--portal-radius),#000 calc(var(--portal-radius) + 1px));-webkit-mask-image:radial-gradient(circle at 50% 50%,transparent 0 var(--portal-radius),#000 calc(var(--portal-radius) + 1px)); }
+.neural-canvas { position:absolute;inset:0;width:100%;height:100%;pointer-events:none; }
+.neural-veil { cursor:grab; }
+.neural-veil.is-rotating,.neural-veil.is-rotating .neural-orb { cursor:grabbing;user-select:none; }
+.neural-aperture { position:absolute;left:50%;top:50%;width:var(--aperture-size,0px);height:var(--aperture-size,0px);transform:translate(-50%,-50%);border-radius:50%;background:#050506;pointer-events:none;opacity:var(--aperture-opacity,1); }
+.neural-orb { --orb-size:164px;--orb-light:0;position:absolute;left:50%;top:50%;width:var(--orb-size);height:var(--orb-size);padding:0;border:0;border-radius:50%;transform:translate(-50%,-50%) scale(var(--orb-scale,1));background:radial-gradient(circle at 38% 32%,#fff 0%,#f9f9f7 56%,#e5e6e6 100%);box-shadow:0 0 calc(24px + var(--orb-light)*80px) rgb(255 255 255 / calc(.1 + var(--orb-light)*.55));cursor:pointer;z-index:1;touch-action:manipulation; }
+.neural-orb:focus-visible { outline:1px solid #fff;outline-offset:13px; }
+.neural-sr-only { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap; }
+.neural-instruction { position:absolute;left:50%;top:calc(50% + 120px);transform:translateX(-50%);margin:0;font-size:10px;letter-spacing:.15em;color:#818186;white-space:nowrap;pointer-events:none;opacity:var(--neural-hud,1); }
+.has-neural-hero .hero_contain { position:absolute;inset:0;pointer-events:none;opacity:var(--neural-hud,1); }
+.has-neural-hero .hero_contain a { pointer-events:auto; }
+.has-neural-hero .hero_text { font-size:clamp(20px,2vw,29px);max-width:25em; }
+.has-neural-hero .hero-personal-note { color:#a0a0a5; }
+.has-neural-hero .hero_contain .scroll_text { color:#96969b; }
+.has-neural-hero .info_wrap { margin-top:-100svh;position:relative;z-index:0;background:#000!important; }
+.has-neural-hero .info_title_mask { display:none!important; }
+body[data-neural-active="true"] .nav_wrap::before { background:linear-gradient(#050506d9,transparent); }
+.neural-intro.is-revealed .neural-veil { pointer-events:none;visibility:hidden; }
+.neural-profile-track { display:contents; }
+@media(max-width:767px), (pointer:coarse) {
+ .neural-veil,.neural-orb { touch-action:pan-y; }
+ .neural-profile-track { display:block;position:relative;margin-top:-220svh; }
+ .neural-profile-track::after { content:'';display:block;height:120svh; }
+ .has-neural-hero .neural-profile-track > .info_wrap { position:sticky;top:0;margin-top:0; }
+ .neural-orb { box-shadow:none;will-change:transform; }
+ .neural-orb::after { content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 48px rgb(255 255 255 / .65);opacity:calc(.15 + var(--orb-light)*.85);will-change:opacity;pointer-events:none; }
+}
+@media(max-width:767px) {
+ .neural-orb { --orb-size:116px; }
+ .neural-instruction { top:calc(50% + 88px);font-size:8px;letter-spacing:.05em; }
+ .has-neural-hero .hero_text { font-size:21px; }
+ .has-neural-hero .hero_contain { padding-bottom:24px; }
+ .has-neural-hero .hero_layout { position:absolute;bottom:32px;left:24px;width:calc(100% - 48px); }
+ .has-neural-hero .featured_wrap { display:none; }
+}

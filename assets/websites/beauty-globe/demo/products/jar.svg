@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 220" width="160" height="220">
+  <defs>
+    <!-- pearl white jar -->
+    <linearGradient id="jar" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#DDD7CC"/>
+      <stop offset="0.22" stop-color="#F7F5F0"/>
+      <stop offset="0.45" stop-color="#FFFFFF"/>
+      <stop offset="0.78" stop-color="#F1EEE8"/>
+      <stop offset="1" stop-color="#D2CBBF"/>
+    </linearGradient>
+    <linearGradient id="jarShade" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#2A231C" stop-opacity="0.08"/>
+      <stop offset="0.25" stop-color="#2D58C0" stop-opacity="0"/>
+      <stop offset="1" stop-color="#2A231C" stop-opacity="0.05"/>
+    </linearGradient>
+    <!-- brand-blue lid -->
+    <linearGradient id="lid" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#1E46A6"/>
+      <stop offset="0.28" stop-color="#4B73D2"/>
+      <stop offset="0.5" stop-color="#2D58C0"/>
+      <stop offset="1" stop-color="#173E96"/>
+    </linearGradient>
+    <linearGradient id="lidTop" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="shadow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#2A231C" stop-opacity="0.26"/>
+      <stop offset="1" stop-color="#2A231C" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <ellipse cx="80" cy="203" rx="60" ry="7" fill="url(#shadow)"/>
+
+  <!-- jar body -->
+  <rect x="26" y="128" width="108" height="72" rx="16" fill="url(#jar)"/>
+  <rect x="26" y="128" width="108" height="72" rx="16" fill="url(#jarShade)"/>
+  <rect x="26.5" y="128.5" width="107" height="71" rx="15.5" fill="none" stroke="#2A231C" stroke-opacity="0.10"/>
+  <!-- printed mark -->
+  <rect x="68" y="164" width="24" height="1.6" rx="0.8" fill="#2D58C0" opacity="0.7"/>
+  <rect x="73" y="170" width="14" height="1" rx="0.5" fill="#040000" opacity="0.22"/>
+  <!-- highlights -->
+  <rect x="38" y="140" width="5" height="48" rx="2.5" fill="#FFFFFF" opacity="0.95"/>
+  <rect x="122" y="142" width="2.2" height="42" rx="1.1" fill="#FFFFFF" opacity="0.4"/>
+
+  <!-- lid -->
+  <rect x="22" y="96" width="116" height="36" rx="9" fill="url(#lid)"/>
+  <rect x="22" y="96" width="116" height="14" rx="9" fill="url(#lidTop)"/>
+  <rect x="34" y="101" width="4" height="26" rx="2" fill="#FFFFFF" opacity="0.32"/>
+  <rect x="22" y="128" width="116" height="4" rx="1" fill="#0A1E52" opacity="0.35"/>
+</svg>
