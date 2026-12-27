@@ -9,6 +9,11 @@
   const readReturn=()=>{try{return JSON.parse(sessionStorage.getItem(returnKey));}catch{return null;}};
   const revealReturn=()=>document.documentElement.removeAttribute('data-portfolio-restoring');
   if(isHome){
+    const nav=document.querySelector('.nav_wrap'),profile=document.querySelector('#info');
+    let navFrame=0;
+    const updateNav=()=>{navFrame=0;if(!profile||!nav)return;const r=profile.getBoundingClientRect();nav.classList.toggle('profile-nav',r.top<120&&r.bottom>120&&document.body.dataset.neuralActive!=='true')};
+    window.addEventListener('scroll',()=>{if(!navFrame)navFrame=requestAnimationFrame(updateNav)},{passive:true});
+    window.addEventListener('resize',updateNav);window.addEventListener('load',updateNav);updateNav();
     // Home aliases such as /#top stay in this document. The mirrored runtime
     // treats any href not starting with # as an exit and leaves its curtain up.
     document.addEventListener('click',event=>{
@@ -33,6 +38,7 @@
       if(!match)return;
       const water=link.closest('.water-works');
       const source=new URL(location.href);source.searchParams.delete('returnWork');
+      if(source.hash==='#more'&&link.closest('.water-case'))source.hash='';
       const position={id:match[1],home:source.pathname+source.search+source.hash,y:scrollY,stage:!!water};
       if(link.matches('.film-row'))position.rowTop=link.getBoundingClientRect().top/innerHeight;
       // Keep the return target in the actual history URL on touch devices. Safari
@@ -40,6 +46,8 @@
       const returnURL=new URL(source);
       if(touchNavigation.matches)returnURL.searchParams.set('returnWork',position.id);
       try{sessionStorage.setItem(returnKey,JSON.stringify(position));history.replaceState({...history.state,portfolioReturn:position},'',returnURL.pathname+returnURL.search+returnURL.hash);}catch{}
+      // Keep the current frame while the case document arrives. The incoming page supplies its own loading caption.
+      event.stopImmediatePropagation();
     },true);
   }else{
     const position=readReturn(),back=document.querySelector('.back_btn_wrap');
@@ -56,7 +64,19 @@
     if(!isHome)return;
     const url=new URL(location.href),requested=url.searchParams.get('returnWork');
     const navigation=performance.getEntriesByType('navigation')[0];
-    if(!persisted&&!requested&&navigation?.type==='reload'){
+    if(!requested&&url.hash==='#more'&&!(persisted||navigation?.type==='back_forward'&&history.state?.portfolioReturn)){
+      const apply=()=>{
+        const el=document.getElementById('more');if(!el)return;
+        window.dispatchEvent(new CustomEvent('water-restore',{detail:{id:'resonance'}}));
+        const y=el.getBoundingClientRect().top+scrollY;
+        if(scroller())scroller().scrollTo(y,{immediate:true,force:true});else window.scrollTo(0,y);
+        window.ScrollTrigger?.update();revealReturn();
+      };
+      history.scrollRestoration='manual';
+      document.fonts.ready.then(()=>{apply();requestAnimationFrame(()=>{apply();requestAnimationFrame(apply)})});
+      return;
+    }
+    if(!persisted&&!requested&&navigation?.type==='reload'&&!url.hash){
       const reset=()=>{if(scroller())scroller().scrollTo(0,{immediate:true,force:true});else window.scrollTo(0,0);window.ScrollTrigger?.update();};
       reset();requestAnimationFrame(reset);revealReturn();return;
     }

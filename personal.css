@@ -419,3 +419,37 @@ body.is-picturebook .sticky_scroll_content { padding-block:2rem; }
 .project-action-live:focus-visible { outline:2px solid #eeede8;outline-offset:3px; }
 @media(max-width:991px) { .project-actions { top:16px;right:16px;gap:6px; } }
 @media(max-width:374px) { .project-action-live,.project-actions .single-project-info-toggle { padding:8px;font-size:11px; } }
+
+/* Job-facing copy: visible immediately, with room for the original thumbnail reveal. */
+.has-neural-hero .hero_text_wrap {gap:10px;max-width:100%}
+.has-neural-hero .hero_text {font-size:clamp(30px,3vw,44px)!important;line-height:1.23;letter-spacing:-.035em;margin:0;max-width:none}
+.has-neural-hero .hero-personal-note {display:flex;flex-direction:column;gap:5px;line-height:1.6}
+.hero-internship {color:#f1f1f1;font-size:clamp(13px,1.2vw,17px)}
+.hero-secondary {color:#a5a5a5;font-size:12px}
+.has-neural-hero .hero_layout {align-items:end}
+.has-neural-hero .hero_contain {padding-bottom:max(40px,env(safe-area-inset-bottom))}
+.has-neural-hero .featured_wrap,.has-neural-hero .featured_list {align-items:flex-start;min-width:0}
+.has-neural-hero .featured_item {min-width:0}
+.has-neural-hero .featured-personal-label {overflow-wrap:anywhere;line-height:1.45}
+.has-neural-hero .transition_wrap {display:none!important}
+.nav_wrap {pointer-events:none}
+.nav_wrap :is(a,button,.mobile_menu) {pointer-events:auto}
+.nav_wrap .menu_link {isolation:isolate;overflow:hidden}
+.nav_wrap .menu_link_bg {background:rgba(255,255,255,.13);border-radius:2px;z-index:0;pointer-events:none}
+.nav_wrap .menu_link_number,.nav_wrap .menu_link>div.link_text_wrap {position:relative;z-index:1}
+.nav_wrap.profile-nav,.nav_wrap.gradient-background {background:transparent!important}
+.nav_wrap.profile-nav::before,.nav_wrap.gradient-background::before {background:none!important;height:0!important}
+.profile-section .service_wrap,.profile-section .service_title {scroll-margin-top:110px}
+.profile-title-line{white-space:normal}
+@media(min-width:768px) {
+ .profile-section .service_header_wrap .service_number {transform:translateX(clamp(48px,4.2vw,62px));white-space:nowrap}
+}
+@media(max-width:767px) {
+ .has-neural-hero .hero_layout {bottom:max(30px,env(safe-area-inset-bottom));}
+ .has-neural-hero .hero_text {font-size:clamp(26px,7vw,34px)!important;line-height:1.22}
+ .has-neural-hero .hero_text_wrap {gap:7px}
+ .hero-internship {font-size:13px}
+ .hero-secondary {font-size:11px}
+ .nav_sub {line-height:1.35;white-space:normal}
+ .profile-section .service_wrap,.profile-section .service_title {scroll-margin-top:80px}
+}
