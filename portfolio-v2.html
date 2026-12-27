@@ -2040,8 +2040,8 @@ if(track) {
   let retryTimer=0,failedAttempts=0,contextLosses=0;
   const retryDelays=[600,1600,4200],maxAttempts=retryDelays.length+1;
   let w,h,step,top;
-  // About six 120 px wheel notches for the rise, independent of viewport height.
-  const wheelTravel=6*120;
+  // About eight 120 px wheel notches for the rise, independent of viewport height.
+  const wheelTravel=8*120;
   let current=0,immersion=0,phase='waiting',began=0,impact=-10000;
   let wheelRemainder=0;
   let shown=0,target=0;
