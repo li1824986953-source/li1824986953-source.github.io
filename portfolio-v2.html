@@ -651,16 +651,20 @@ body:has(.water-stage.awaiting) .nav_wrap {opacity:0;pointer-events:none;visibil
  .film-award{font-size:10px}
 }
 
-/* Continue the same water field into the index, but veil it to 26% luminance.
-   The single fixed canvas is clipped to the work section; artwork and labels
-   remain above it. The original gallery layout applies when the index is offscreen. */
-.water-works.is-ink-extended>.ink-surface {
+/* The same fixed field continues underneath the profile, index and contact.
+   The opening scene stays above it, and all readable content stays in front. */
+.page_main.is-ink-extended {position:relative;isolation:isolate;background:#000}
+.page_main.is-ink-extended>.ink-surface {
  position:fixed;inset:0;width:100%;height:100dvh;z-index:0;
  clip-path:inset(var(--film-ink-top,0px) 0 var(--film-ink-bottom,0px) 0);
  mask-image:var(--film-ink-mask);-webkit-mask-image:var(--film-ink-mask);
 }
-.water-works.is-ink-extended .water-track,.water-works.is-ink-extended .film-index {z-index:1}
-.water-works.is-ink-extended .water-stage,.water-works.is-ink-extended .film-index {background:transparent}
+.page_main.is-ink-extended .hero_wrap,
+.page_main.is-ink-extended .water-works,
+.page_main.is-ink-extended .footer_wrap {position:relative;z-index:1;background:transparent}
+.page_main.is-ink-extended .info_wrap {background:transparent!important}
+.page_main.is-ink-extended .water-stage,
+.page_main.is-ink-extended .film-index {background:transparent}
 </style></head><body data-theme="light" id="top" class="has-neural-hero"><div class="page_wrap"><div class="page_code_wrap"><div class="page_code_base w-embed"><style>
 /* variables */
 :root {
@@ -2017,6 +2021,7 @@ document.querySelectorAll('.footer_wrap').forEach(footer=>{
 if(track) {
   const stage=track.querySelector('.water-stage');
   const works=track.closest('.water-works'),film=works.querySelector('.film-index');
+  const page=works.closest('main'),info=document.querySelector('#info'),contact=document.querySelector('#contact');
   const button=stage.querySelector('.water-start');
   const orb=button.querySelector('.water-orb');
   const driftMs=600,gatherMs=1400;
@@ -2031,7 +2036,7 @@ if(track) {
   const scroller=()=>typeof lenis!=='undefined'?lenis:null;
   let canvas=stage.querySelector('canvas');
   let engine,loading,visible=false,rendererModule;
-  let extended=false,filmRect=null;
+  let extended=false,filmRect=null,areaTop=0,areaBottom=0;
   let retryTimer=0,failedAttempts=0,contextLosses=0;
   const retryDelays=[600,1600,4200],maxAttempts=retryDelays.length+1;
   let w,h,step,top;
@@ -2310,28 +2315,37 @@ if(track) {
     syncArtwork(shown);
   }
   function updateInkExtent(){
-    // Share the existing fluid canvas across both work sections, including
-    // their visible boundary. No second WebGL context or duplicate render loop.
+    // One fluid field follows the pointer through the revealed portfolio.
     filmRect=film.getBoundingClientRect();
-    const filmVisible=filmRect.top<h&&filmRect.bottom>0;
-    if(filmVisible!==extended){
-      extended=filmVisible;
-      works.classList.toggle('is-ink-extended',extended);
-      if(extended)works.prepend(canvas);else stage.prepend(canvas);
+    const infoRect=info.getBoundingClientRect(),contactRect=contact.getBoundingClientRect();
+    const workRect=works.getBoundingClientRect();
+    const entered=!!button.dataset.entered;
+    const inView=rect=>rect.top<h&&rect.bottom>0;
+    const filmVisible=inView(filmRect);
+    const extraVisible=filmVisible||(entered&&(inView(infoRect)||inView(contactRect)));
+    if(extraVisible!==extended){
+      extended=extraVisible;
+      page.classList.toggle('is-ink-extended',extended);
+      if(extended)page.prepend(canvas);else stage.prepend(canvas);
       stroke=null;previous=null;
     }
     if(extended){
-      const boundary=Math.max(0,Math.min(h,filmRect.top));
-      const fadeTo=Math.min(h,boundary+40);
+      areaTop=Math.max(0,entered?infoRect.top:workRect.top);
+      areaBottom=Math.min(h,entered?contactRect.bottom:filmRect.bottom);
       const alpha=reduced.matches?0:.26;
-      const mask=boundary<=0
-        ?'linear-gradient(rgba(0,0,0,'+alpha+'),rgba(0,0,0,'+alpha+'))'
-        :'linear-gradient(to bottom,#000 0px,#000 '+boundary+'px,rgba(0,0,0,'+alpha+') '+fadeTo+'px,rgba(0,0,0,'+alpha+') 100%)';
-      works.style.setProperty('--film-ink-mask',mask);
-      works.style.setProperty('--film-ink-top',Math.max(0,works.getBoundingClientRect().top)+'px');
-      works.style.setProperty('--film-ink-bottom',Math.max(0,h-filmRect.bottom)+'px');
+      const faded='rgba(0,0,0,'+alpha+')';
+      const workTop=Math.max(0,Math.min(h,workRect.top));
+      const workBottom=Math.max(workTop,Math.min(h,filmRect.top));
+      // Fade from the quiet profile into the original bright gallery, then
+      // back to quiet ink for the index and contact. Clip before the intro.
+      const mask=workTop>=h||workBottom<=0||workBottom===workTop
+        ?'linear-gradient('+faded+','+faded+')'
+        :'linear-gradient(to bottom,'+faded+' '+Math.max(0,workTop-40)+'px,#000 '+workTop+'px,#000 '+workBottom+'px,'+faded+' '+Math.min(h,workBottom+40)+'px)';
+      page.style.setProperty('--film-ink-mask',mask);
+      page.style.setProperty('--film-ink-top',areaTop+'px');
+      page.style.setProperty('--film-ink-bottom',Math.max(0,h-areaBottom)+'px');
     }
-    return filmVisible;
+    return extraVisible;
   }
   function scrollUpdate(fromWheel=false){
     const delta=scrollY-top;
@@ -2457,9 +2471,8 @@ if(track) {
     if(phase==='waiting'&&!stage.classList.contains('awaiting'))return;
     const box=extended?canvas.getBoundingClientRect():stage.getBoundingClientRect();
     if(extended){
-      const area=works.getBoundingClientRect();
-      if(event.clientY<Math.max(0,area.top)||event.clientY>Math.min(h,area.bottom))return;
-      if(reduced.matches&&event.clientY>=filmRect.top)return;
+      if(event.clientY<areaTop||event.clientY>areaBottom)return;
+      if(reduced.matches&&(event.clientY>=filmRect.top||event.clientY<works.getBoundingClientRect().top))return;
     }
     const to={x:event.clientX-box.left,y:event.clientY-box.top};
     if(to.y<0||to.y>h)return;
