@@ -1,0 +1,39 @@
+*{box-sizing:border-box}
+body{margin:auto;background:#fafaf8;color:#202323;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif;padding:0 5vw}
+header,.row,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{height:54px;border-bottom:1px solid #dededb}
+strong{font:italic 700 26px Arial;letter-spacing:-2px}
+small,footer{font-size:12px;color:#636967}
+main{padding:0 0 18px}
+figure{margin:0;min-width:0}
+canvas{width:100%;height:clamp(300px,47svh,500px);touch-action:none;cursor:grab;display:block}
+canvas:active{cursor:grabbing}
+button{font:inherit;color:inherit;background:transparent;border:none;cursor:pointer;border-radius:32px;padding:9px 14px}
+button:hover{background:#0001}
+button[aria-pressed=true],#play{background:#202323;color:white}
+nav{justify-content:center;font-size:13px;gap:4px;padding:7px 0 12px}
+nav button{padding:7px 10px}
+h1{font-size:25px;letter-spacing:-1px;margin:0 0 4px}
+.label{float:right;font-size:12px;letter-spacing:1px;margin-top:13px;color:#666b6b}
+.phase{border-top:1px solid #dededb;padding-top:10px;margin:8px 0;min-height:84px;font-size:14px}
+h2{font-size:16px;margin:0}
+p{margin:6px 0;color:#595f5e}
+input{width:100%;accent-color:#202323;cursor:pointer;margin:8px 0}
+#play{min-width:98px}
+#times{font:13px monospace;color:#5c625f}
+#marks{font-size:13px;margin-top:8px}
+#marks button{padding:7px 12px}
+footer{border-top:1px solid #dededb;padding:15px 0;flex-wrap:wrap}
+#status{color:#963a13}
+@media(min-width:761px){
+ body{max-width:480px;padding:0 24px}
+ canvas{height:clamp(300px,100svh - 470px,500px)}
+}
+a{color:inherit}.tabs{display:flex;gap:2px;font-size:14px}
+        .stage{position:relative}#overlay{position:absolute;inset:0;pointer-events:none}
+        .layers{display:flex;align-items:center;gap:6px;font-size:13px;margin:12px 0}
+        .layers button,.layers select{border:1px solid #d4d7d5;padding:6px 10px;border-radius:20px}
+        .layers select{font:inherit;color:inherit;background:transparent;cursor:pointer;min-width:0}
+        .layers button[aria-pressed=true]{border-color:#202323}
+        .tabs a{text-decoration:none;padding:7px 12px;border-radius:24px}
+        @media(max-width:480px){.tabs{font-size:13px}.tabs a{padding:6px 1.6vw}}

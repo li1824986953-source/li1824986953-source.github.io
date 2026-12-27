@@ -1,0 +1,26 @@
+.view-dial {
+  --dial-accent:var(--spot);
+  position:relative;display:block;width:min(100%,320px);height:118px;margin:0 auto 5px;padding:0;
+}
+.view-dial__ring {
+  position:absolute;left:50%;top:50%;width:50%;height:70px;transform:translate(-50%,-50%);
+  cursor:grab;touch-action:none;user-select:none;border-radius:20px;
+}
+.view-dial__ring:active { cursor:grabbing; }
+.view-dial__ring svg { display:block;width:100%;height:100%;pointer-events:none; }
+.view-dial__ring ellipse { fill:#20232305;stroke:#20232330; }
+.view-dial__ring path { fill:none;stroke:#20232372; }
+.view-dial__ring circle { fill:#2023238a; }
+.view-dial__ring .view-dial__needle { stroke:var(--dial-accent);stroke-width:2;stroke-linecap:round; }
+.view-dial__ring .view-dial__tip { fill:var(--dial-accent);stroke:#20232380;stroke-width:1; }
+.view-dial button[data-direction] {
+  position:absolute;min-width:44px;min-height:44px;padding:0 6px;white-space:nowrap;transform:translateX(-50%);
+  touch-action:manipulation;
+}
+.view-dial [data-direction="front"] { left:50%;top:0; }
+.view-dial [data-direction="back"] { left:50%;bottom:0; }
+.view-dial [data-direction="side"] { left:14%;top:calc(50% - 22px); }
+.view-dial [data-direction="oblique"] { left:28%;top:0; }
+.view-dial [data-direction="reset"] { left:86%;top:calc(50% - 22px); }
+.view-dial button[data-direction][aria-pressed="true"] { color:var(--signal);background:none;font-weight:650; }
+.view-dial :focus-visible { outline:2px solid var(--signal);outline-offset:1px; }

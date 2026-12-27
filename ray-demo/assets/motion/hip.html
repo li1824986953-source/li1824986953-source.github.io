@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ray · 杠铃臀推 / 常用器械</title>
+<link rel="stylesheet" href="motion.css?v=20261222-1843">
+<link rel="stylesheet" href="timeline.css?v=20261223-motion">
+<script type="module" src="timeline.js?v=20261223-motion"></script>
+<link rel="stylesheet" href="view-dial.css?v=20261223-1">
+<link rel="stylesheet" href="tabs.css?v=20261222-theme">
+<link rel="stylesheet" href="joints.css?v=20261223-motion">
+<script type="module" src="tabs.js?v=20261223-motion" blocking="render"></script>
+<header><a href="../../" aria-label="返回 Ray 首页" style="text-decoration:none"><strong>Ray</strong></a><div class="tabs"><a href="pulldown.html?v=20261223-proportions">下拉</a><a href="row.html?v=20261223-proportions">划船</a><a href="leg.html?v=20261223-proportions">腿举</a><a href="hip.html?v=20261223-proportions" aria-current="page">臀推</a><a href="press.html?v=20261223-proportions">推胸</a></div></header>
+<main>
+ <figure>
+  <div class="stage"><canvas aria-label="杠铃臀推人台，方向键旋转，加减键缩放" tabindex="0"></canvas><canvas id="overlay" aria-hidden="true"></canvas></div>
+  <nav aria-label="观察角度"><button>侧面</button><button>斜侧</button><button>正面</button><button>背面</button><button id="reset">复位</button></nav>
+ </figure>
+ <section>
+  <div id="status" role="status">正在加载三维人台…若长时间未显示，请刷新或返回 Ray 首页。</div>
+  <span class="label">HIP THRUST</span><h1>杠铃臀推</h1>
+  <small>拖动旋转　/　双指或滚轮缩放　/　双指平移</small>
+  <div class="layers joint-picker" hidden>
+    <div id="joint" role="radiogroup" aria-label="观察关节"></div>
+    <button type="button" id="points" aria-pressed="true">关节点</button>
+    <button type="button" id="paths" aria-pressed="true">轨迹</button>
+  </div><div class="phase"><h2></h2><p></p></div>
+  <input type="range" min="0" max="1000" value="0" aria-label="动作进度">
+  <div class="row"><button id="play">播放</button><span id="times"></span><button id="speed">1× 速度</button></div>
+  <div class="row" id="marks" aria-label="定格动作"><button>准备</button><button>抬髋</button><button>还原</button></div>
+ </section>
+</main>
+<footer><span>三维示意 · 真人杠铃节奏 · 关节位置为推算</span><span>动作参考：<a href="https://wger.de/media/exercise-video/294/c6cf78b8-25b8-4afe-854b-6d29af10fcc9.mp4">Goulart · wger #246</a> · 改编及演示 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></span></footer>
+<link rel="modulepreload" href="hip.js?v=20261223-proportions">
+</html>

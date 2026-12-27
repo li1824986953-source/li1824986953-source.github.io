@@ -1,0 +1,117 @@
+:root {
+  --ray-orange:var(--spot,#ff5f00);
+  --top:max(32px,50svh - 196px); --mark:clamp(108px,31vw,144px);
+  --x:calc(50vw + var(--mark) * .3 / 76); --y:calc(var(--top) + var(--mark) * 17.5 / 76);
+  --radius:calc(var(--mark) * 2.3 / 76);
+  --reach:calc(hypot(50vw, 100vh - var(--y)) + 3px);
+  --cover-motion:920ms cubic-bezier(.5,0,.37,1) both;
+  --reveal-motion:1750ms cubic-bezier(.5,0,.37,1) 170ms both;
+}
+@supports not (width:hypot(3px,4px)) { :root { --reach:120vmax; } }
+@supports not (height:1svh) { :root { --top:max(32px,50vh - 196px); } }
+@keyframes gather {
+  0%,5% { visibility:visible;clip-path:circle(73vmax at 50% 50%); animation-timing-function:cubic-bezier(.38,0,.38,.99); }
+  56% { clip-path:circle(calc(var(--radius) * 5) at var(--x) var(--y)); animation-timing-function:cubic-bezier(.22,.48,.26,1); }
+  100% { visibility:visible;clip-path:circle(var(--radius) at var(--x) var(--y)); }
+}
+@keyframes resolve-mark {
+  0%,56% { opacity:0;filter:blur(10px); }
+  100% { opacity:1;filter:blur(0); }
+}
+@keyframes hold-dot {
+  from,to { opacity:0; }
+}
+@keyframes arrive {
+  from { opacity:0;transform:translateY(10px); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .opening { --gather-time:1.6s; }
+  .opening::before {
+    content:"";position:fixed;inset:0;z-index:100;pointer-events:none;background:var(--ray-orange);
+    visibility:hidden;animation:gather var(--gather-time) linear;
+  }
+  .opening h1 .brand { animation:resolve-mark var(--gather-time) ease-out; }
+  .opening .greeting .dot { animation:hold-dot var(--gather-time); }
+  .opening :is(.tools,.greeting h1 span,.ask,.tabs) {
+    animation:arrive 400ms cubic-bezier(.2,.75,.24,1) 1.45s backwards;
+  }
+}
+
+/* The old login and live home are separated by the orange background of the pair. */
+@property --wave {
+  syntax:"<length>";
+  inherits:false;
+  initial-value:0px;
+}
+@keyframes cover-login {
+  from { --wave:var(--radius); }
+  to { --wave:var(--reach); }
+}
+@keyframes spread-login {
+  from { clip-path:circle(var(--radius) at var(--x) var(--y)); }
+  to { clip-path:circle(var(--reach) at var(--x) var(--y)); }
+}
+@keyframes reveal-home {
+  from { clip-path:circle(0px at var(--x) var(--y)); }
+  to { clip-path:circle(var(--reach) at var(--x) var(--y)); }
+}
+.diet-title svg {
+  width:5.2em;fill:none;stroke:var(--spot);stroke-width:6.5;stroke-linecap:round;stroke-linejoin:round;
+}
+@keyframes pen-stroke {
+  from { stroke-dashoffset:1.01; }
+  to { stroke-dashoffset:0; }
+}
+@keyframes pen-dot {
+  from { transform:scale(0); }
+  to { transform:scale(1); }
+}
+@keyframes wordmark-arrive {
+  0% { opacity:0; }
+  40%,100% { opacity:1; }
+}
+@keyframes wordmark-glide {
+  from { opacity:0;transform:translateY(6px) scale(.96); }
+}
+@media (prefers-reduced-motion:no-preference) and (pointer:fine) {
+  @view-transition { navigation:auto; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .awaiting-ink { visibility:hidden; }
+  .signing { animation:wordmark-arrive 945ms ease-out both; }
+  .gliding { animation:wordmark-glide 360ms cubic-bezier(.2,.75,.24,1) both; }
+  .signing > use { mask:url(#ray-ink); }
+  #ray-ink.writing path,.diet-title .writing path {
+    stroke-dasharray:1.01 1.1;
+    animation:pen-stroke var(--time) cubic-bezier(.28,.16,.62,.91) var(--start) both;
+  }
+  .signing .dot { animation:pen-dot 190ms ease-out 755ms backwards; }
+  .gliding .dot { animation:pen-dot 160ms ease-out 150ms backwards; }
+  @supports (clip-path:circle(1px)) {
+    /* Mobile browser bars can inherit the page background; tint only the content layer. */
+    .login-circle::before {
+      content:"";position:absolute;pointer-events:none;background:var(--ray-orange);
+      inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+    .login-circle #app {
+      background:var(--paper);
+      animation:reveal-home 520ms cubic-bezier(.28,.65,.32,1) both;
+    }
+  }
+  :root::view-transition-group(root) { animation:none; }
+  :root:not(.entering)::view-transition-old(root) { display:none; }
+  :root:not(.entering)::view-transition-new(root) { animation:none; }
+  .entering::view-transition-image-pair(root) { isolation:isolate;background:var(--ray-orange); }
+  .entering::view-transition-old(root) {
+    mix-blend-mode:normal;
+    mask-image:radial-gradient(circle at var(--x) var(--y),transparent var(--wave),black calc(var(--wave) + 1px));
+    animation:cover-login var(--cover-motion);
+  }
+  .entering::view-transition-new(root) {
+    mix-blend-mode:normal;
+    animation:reveal-home var(--reveal-motion);
+  }
+  #login-wave { position:fixed;inset:0;width:100%;height:100%;z-index:100;pointer-events:none; }
+  #login-wave .spread { animation:spread-login var(--cover-motion); }
+  #login-wave .reveal { animation:reveal-home var(--reveal-motion); }
+}
