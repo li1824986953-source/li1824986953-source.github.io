@@ -562,7 +562,7 @@ body[data-neural-active="true"] .nav_wrap::before { background:linear-gradient(#
   text-shadow:0 1px 3px #000,0 0 6px #000;
   white-space:nowrap;transform:translateX(-50%);opacity:0
 }
-.awaiting .water-hint {animation:water-prompt .55s ease-out .62s both,water-breathe 2.3s ease-in-out 1.17s infinite alternate}
+.awaiting.hint-ready .water-hint {animation:water-prompt .55s ease-out both,water-breathe 2.3s ease-in-out .55s infinite alternate}
 @keyframes water-prompt {from{opacity:0}to{opacity:.68}}
 @keyframes water-breathe {from{opacity:.68}to{opacity:.36}}
 .water-cases {pointer-events:none}
@@ -619,8 +619,8 @@ body:has(.water-stage.awaiting) .nav_wrap {opacity:0;pointer-events:none;visibil
  .water-hint {top:calc(50% + 86px)}
 }
 @media(prefers-reduced-motion:reduce) {
- .awaiting .water-orb,.awaiting .water-hint {animation:none}
- .water-hint {opacity:.6}
+ .awaiting .water-orb,.awaiting.hint-ready .water-hint {animation:none}
+ .awaiting.hint-ready .water-hint {opacity:.6}
  .water-start {transition:none}
  .film-row,.film-row img {transition:none}
 }
@@ -2049,7 +2049,7 @@ if(track) {
   let leaving=false,navigationTimer=0,snapTimer=0,pressed=false;
   let snapDirection=0,lastSnapY=scrollY;
   let lastFrame=0,frame=0,lastPaint=-10000,stroke,previous,loadDeadline=0;
-  let vx=0,vy=0;
+  let vx=0,vy=0,hintTimer=0;
   const images=cards.map(card=>card.querySelector('img'));
   const sizes=[];
   function load(index){
@@ -2190,7 +2190,7 @@ if(track) {
       immersion=0;
       button.hidden=true;
       button.dataset.entered='true';
-      stage.classList.remove('awaiting');
+      setAwaiting(false);
     }
     stage.classList.toggle('settled',phase==='still');
     cards.forEach((card,i)=>{
@@ -2347,6 +2347,17 @@ if(track) {
     }
     return extraVisible;
   }
+  function revealHint(){
+    clearTimeout(hintTimer);
+    if(phase==='waiting'&&!button.disabled&&stage.classList.contains('awaiting'))stage.classList.add('hint-ready');
+  }
+  function setAwaiting(awaiting){
+    if(stage.classList.contains('awaiting')===awaiting)return;
+    stage.classList.toggle('awaiting',awaiting);
+    clearTimeout(hintTimer);
+    stage.classList.remove('hint-ready');
+    if(awaiting)hintTimer=setTimeout(revealHint,3500);
+  }
   function scrollUpdate(fromWheel=false){
     const delta=scrollY-top;
     const filmVisible=updateInkExtent();
@@ -2358,7 +2369,7 @@ if(track) {
     if(awaiting&&delta>1&&!restoring){
       jump(top);
     }
-    stage.classList.toggle('awaiting',awaiting);
+    setAwaiting(awaiting);
     if(!locked&&!leaving&&!restoring){
       // Native scroll events following a wheel jump (including overscroll
       // past the last cover) must not cut the last few frames short.
@@ -2479,6 +2490,14 @@ if(track) {
     const now=performance.now();
     const continuous=now-lastPaint<110&&previous;
     const from=continuous?(stroke?.from||previous):to;
+    if(phase==='waiting'&&!stage.classList.contains('hint-ready')){
+      // Test the whole pointer segment so quick passes through the growing orb count.
+      const rect=orb.getBoundingClientRect();
+      const cx=rect.left-box.left+rect.width/2,cy=rect.top-box.top+rect.height/2;
+      const dx=to.x-from.x,dy=to.y-from.y;
+      const t=clamp(((cx-from.x)*dx+(cy-from.y)*dy)/Math.max(.01,dx*dx+dy*dy));
+      if(Math.hypot(from.x+dx*t-cx,from.y+dy*t-cy)<=rect.width/2)revealHint();
+    }
     if(phase==='waiting'&&continuous){
       // Smooth velocity in CSS pixels/ms, independent of frame and mouse polling rates.
       const dt=Math.max(.25,event.timeStamp-previous.time);
