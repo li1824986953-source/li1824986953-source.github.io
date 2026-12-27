@@ -2,7 +2,7 @@
 // Navigation, scrolling, transitions, particle states and Flip animations remain owned by it.
 (() => {
   const returnKey='portfolio-work-return';
-  const isHome=!!document.querySelector('.work_wrap');
+  const isHome=!!document.querySelector('#work');
   const touchNavigation=matchMedia('(max-width: 767px), (pointer: coarse)');
   const plainClick=event=>event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey;
   const scroller=()=>window.lenis||(typeof lenis!=='undefined'?lenis:null);
@@ -31,9 +31,10 @@
       const destination=new URL(link.href,location.href);
       const match=destination.origin===location.origin&&destination.pathname.match(/^\/projects\/([^/]+)\.html$/);
       if(!match)return;
-      const stage=link.closest('.work_item')&&document.querySelector(`.work_trigger[data-project="${match[1]}"]`);
+      const water=link.closest('.water-works');
       const source=new URL(location.href);source.searchParams.delete('returnWork');
-      const position={id:match[1],home:source.pathname+source.search+source.hash,y:scrollY,stage:!!stage,offset:stage?-stage.getBoundingClientRect().top/stage.offsetHeight:0};
+      const position={id:match[1],home:source.pathname+source.search+source.hash,y:scrollY,stage:!!water};
+      if(link.matches('.film-row'))position.rowTop=link.getBoundingClientRect().top/innerHeight;
       // Keep the return target in the actual history URL on touch devices. Safari
       // can recreate an evicted document as a reload and discard transient state.
       const returnURL=new URL(source);
@@ -75,14 +76,12 @@
       const ready=scroller()&&document.body.classList.contains('work-transitions-refined');
       if(!ready&&performance.now()-begin<5000){requestAnimationFrame(restore);return;}
       window.ScrollTrigger?.refresh();scroller()?.resize?.();
-      const stage=position.stage&&document.querySelector(`.work_trigger[data-project="${position.id}"]`);
-      const y=stage?stage.getBoundingClientRect().top+scrollY+position.offset*stage.offsetHeight:position.y;
+      const target={id:position.id,rowTop:position.rowTop};
+      if(position.stage)window.dispatchEvent(new CustomEvent('water-restore',{detail:target}));
+      const y=target.y??position.y??0;
       const apply=()=>{
         if(scroller())scroller().scrollTo(y,{immediate:true,force:true});else window.scrollTo(0,y);
         window.ScrollTrigger?.update();
-        window.ScrollTrigger?.getAll().forEach(trigger=>{
-          if(trigger.trigger?.classList.contains('work_trigger'))trigger.getTween?.()?.progress(1);
-        });
       };
       apply();requestAnimationFrame(()=>{apply();requestAnimationFrame(()=>{
         revealReturn();
@@ -191,45 +190,7 @@
       });
       gsap.set('.profile-section .info_visual_small',{clipPath:'inset(0% 0% 0% 0%)'});
     }
-    const work=document.querySelector('.work_wrap');
-    if(work&&window.ScrollTrigger&&window.gsap){
-      const items=[...work.querySelectorAll('.work_item')],triggers=[...work.querySelectorAll('.work_trigger')];
-      items.forEach((item,i)=>{
-        const source=triggers[i]?.querySelector('.g_full-width_element');if(!source)return;
-        const backdrop=source.cloneNode(true);backdrop.className='work-stage-background';backdrop.setAttribute('aria-hidden','true');
-        const overlay=backdrop.querySelector('.work_overlay');
-        if(overlay){const style=getComputedStyle(source.querySelector('.work_overlay'));overlay.style.backgroundColor=style.backgroundColor;overlay.style.backdropFilter=style.backdropFilter;overlay.style.webkitBackdropFilter=style.backdropFilter;}
-        item.prepend(backdrop);
-      });
-      // Keep the native scroll-driven masks; refine only layout and backdrop alignment.
-      document.body.classList.add('work-transitions-refined');
-      ScrollTrigger.refresh();
-    }
-    const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
-    document.querySelectorAll('.work_wrap video[data-preview-src]').forEach(video=>{
-      const item=video.closest('[data-project]');
-      const visual=video.closest('.work_visual');
-      const trigger=document.querySelector(`.work_trigger[data-project="${item.dataset.project}"]`);
-      let active=false,hovered=false,focused=false;
-      const sync=()=>{
-        if(touchNavigation.matches||!active||(!hovered&&!focused)||document.hidden||reducedMotion.matches){video.pause();return;}
-        if(!video.getAttribute('src')){
-          if(video.dataset.poster)video.poster=video.dataset.poster;
-          video.src=video.dataset.previewSrc;
-        }
-        video.muted=true;video.play().catch(()=>{});
-      };
-      visual.addEventListener('mouseenter',()=>{hovered=true;sync();});
-      visual.addEventListener('mouseleave',()=>{hovered=false;sync();});
-      visual.addEventListener('focusin',()=>{focused=true;window.jQuery?.(visual).trigger('mouseenter');sync();});
-      visual.addEventListener('focusout',()=>{focused=false;window.jQuery?.(visual).trigger('mouseleave');sync();});
-      if(trigger&&window.ScrollTrigger){
-        ScrollTrigger.create({trigger,start:'top bottom',end:'bottom top',onToggle:self=>{active=self.isActive;sync();}});
-      }
-      document.addEventListener('visibilitychange',sync);
-      reducedMotion.addEventListener('change',sync);
-      touchNavigation.addEventListener('change',sync);
-    });
+    if(isHome)document.body.classList.add('work-transitions-refined');
     document.querySelectorAll('.archive-more').forEach(details=>{
       details.addEventListener('toggle',()=>requestAnimationFrame(()=>{
         window.ScrollTrigger?.refresh();

@@ -1,6 +1,34 @@
 // Reconstructed from the local reference recording, with separate entrance and exit flows.
-// Times are seconds: left-to-right condensation, a still hold, then a left-to-right release.
-const settings={enter:1.25,exit:1.8,density:.9,maxDpr:2};
+// Preserve the original condensation/release. Each fully released title gives way to the next language.
+const settings={enter:1.25,hold:1.85,exit:1.8,gap:.14,density:.9,maxDpr:2};
+const greetings=[
+  ['zh-Hans','欢迎联系'],['en','Get in touch'],['ja','お気軽にご連絡ください'],['ko','편하게 연락 주세요'],
+  ['es','Contáctame'],['fr','Contactez-moi'],['de','Kontakt aufnehmen'],['it','Contattami'],
+  ['pt','Entre em contato'],['ru','Свяжитесь со мной'],['ar','تواصل معي'],['hi','मुझसे संपर्क करें'],
+  ['bn','আমার সঙ্গে যোগাযোগ করুন'],['id','Hubungi saya'],['tr','Benimle iletişime geçin'],['vi','Liên hệ với tôi'],
+  ['th','ติดต่อฉัน'],['fa','با من تماس بگیرید'],['ur','مجھ سے رابطہ کریں'],['ms','Hubungi saya'],
+  ['fil','Makipag-ugnayan sa akin'],['nl','Neem contact op'],['pl','Skontaktuj się ze mną'],['uk','Зв’яжіться зі мною'],
+  ['el','Επικοινωνήστε μαζί μου'],['he','צרו איתי קשר'],['sv','Kontakta mig'],['no','Ta kontakt'],
+  ['da','Kontakt mig'],['fi','Ota yhteyttä'],['is','Hafðu samband'],['cs','Kontaktujte mě'],
+  ['sk','Kontaktujte ma'],['hu','Lépj kapcsolatba velem'],['ro','Contactează-mă'],['bg','Свържете се с мен'],
+  ['sr','Контактирајте ме'],['hr','Javite mi se'],['sl','Stopite v stik z mano'],['lt','Susisiekite su manimi'],
+  ['lv','Sazinieties ar mani'],['et','Võta minuga ühendust'],['ka','დამიკავშირდით'],['hy','Կապվեք ինձ հետ'],
+  ['az','Mənimlə əlaqə saxlayın'],['kk','Менімен байланысыңыз'],['uz','Men bilan bog‘laning'],['mn','Надтай холбогдоорой'],
+  ['ta','என்னைத் தொடர்பு கொள்ளுங்கள்'],['te','నన్ను సంప్రదించండి'],['mr','माझ्याशी संपर्क साधा'],['gu','મારો સંપર્ક કરો'],
+  ['pa','ਮੇਰੇ ਨਾਲ ਸੰਪਰਕ ਕਰੋ'],['kn','ನನ್ನನ್ನು ಸಂಪರ್ಕಿಸಿ'],['ml','എന്നെ ബന്ധപ്പെടുക'],['ne','मलाई सम्पर्क गर्नुहोस्'],
+  ['si','මා අමතන්න'],['my','ကျွန်ုပ်ကို ဆက်သွယ်ပါ'],['km','សូមទាក់ទងមកខ្ញុំ'],['lo','ຕິດຕໍ່ຂ້ອຍ'],
+  ['sw','Wasiliana nami'],['am','ያግኙኝ'],['ha','Tuntuɓe ni'],['yo','Kàn sí mi'],
+  ['ig','Kpọtụrụ m'],['af','Kontak my'],['zu','Xhumana nami'],['ca','Contacta amb mi'],
+  ['eu','Jarri nirekin harremanetan'],['gl','Contacta comigo'],['ga','Déan teagmháil liom'],['cy','Cysylltwch â mi'],
+  ['zh-Hant','歡迎聯絡']
+];
+const rtl=new Set(['ar','fa','ur','he']);
+function applyGreeting(host,heading,index){
+  const [lang,label]=greetings[index];
+  heading.textContent=label;heading.lang=lang;heading.dir=rtl.has(lang)?'rtl':'ltr';
+  host.dataset.language=lang;host.dataset.languageIndex=String(index);
+}
+
 const vertexText=`
 attribute vec2 aPosition;
 varying vec2 vUv;
@@ -90,9 +118,35 @@ void main(){
 
 document.querySelectorAll('[data-contact-vapor]').forEach(host=>{
   const canvas=host.querySelector('canvas'),heading=host.querySelector('h2');
-  const gl=canvas.getContext('webgl',{alpha:true,antialias:false,depth:false,premultipliedAlpha:false});
-  if(!gl)return;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let languageIndex=0;
+  applyGreeting(host,heading,languageIndex);
+  const gl=canvas.getContext('webgl',{alpha:true,antialias:false,depth:false,premultipliedAlpha:false});
+  if(!gl){
+    // A simple opacity transition remains available if WebGL is unsupported.
+    let timer=0,animation=null,visible=false;
+    const stop=()=>{clearTimeout(timer);timer=0;animation?.cancel();animation=null;heading.style.opacity='';};
+    const active=()=>visible&&!document.hidden&&!reduced.matches;
+    const start=()=>{
+      stop();if(!active())return;
+      heading.style.fontSize='';let size=parseFloat(getComputedStyle(heading).fontSize);
+      const range=document.createRange();range.selectNodeContents(heading);
+      const available=host.clientWidth*.90,actual=range.getBoundingClientRect().width;
+      if(actual>available)heading.style.fontSize=(size*available/actual)+'px';
+      animation=heading.animate([{opacity:0},{opacity:1}],{duration:settings.enter*1000,fill:'both',easing:'ease-out'});
+      timer=setTimeout(()=>{
+        if(!active())return;animation.cancel();
+        animation=heading.animate([{opacity:1},{opacity:0}],{duration:settings.exit*1000,fill:'both',easing:'ease-in'});
+        timer=setTimeout(()=>{
+          if(!active())return;languageIndex=(languageIndex+1)%greetings.length;applyGreeting(host,heading,languageIndex);start();
+        },(settings.exit+settings.gap)*1000);
+      },(settings.enter+settings.hold)*1000);
+    };
+    const reset=()=>{stop();languageIndex=0;applyGreeting(host,heading,0);heading.style.fontSize='';if(active())start();};
+    new IntersectionObserver(([entry])=>{const next=entry.isIntersecting&&entry.intersectionRatio>=.4;if(next!==visible){visible=next;reset();}},{threshold:[0,.4]}).observe(host);
+    reduced.addEventListener('change',reset);document.addEventListener('visibilitychange',reset);
+    return;
+  }
   const mask=document.createElement('canvas'),ink=mask.getContext('2d',{willReadFrequently:true});
   if(!ink)return;
   function program(vertex,fragment){
@@ -112,7 +166,7 @@ document.querySelectorAll('[data-contact-vapor]').forEach(host=>{
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.clearColor(0,0,0,0);
   let width=0,height=0,font=0,dpr=1,count=0,bounds=[0,0,1,1];
-  let frame=0,last=0,elapsed=0,visible=false,entered=false,ready=false,lost=false,lastPhase='',state='waiting',previousY=scrollY;
+  let frame=0,timer=0,last=0,elapsed=0,visible=false,entered=false,ready=false,lost=false,lastPhase='',state='waiting';
   const random=n=>{const t=Math.sin(n*127.1+311.7)*43758.5453;return t-Math.floor(t);};
   const clear=()=>gl.clear(gl.COLOR_BUFFER_BIT);
   function common(p,mode,time){
@@ -148,8 +202,14 @@ document.querySelectorAll('[data-contact-vapor]').forEach(host=>{
     canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);gl.viewport(0,0,canvas.width,canvas.height);
     // Rasterize at device resolution for clean letter edges, sample at CSS resolution for dust.
     mask.width=canvas.width;mask.height=canvas.height;
-    ink.setTransform(dpr,0,0,dpr,0,0);ink.font=`600 ${font}px ${getComputedStyle(heading).fontFamily}`;
+    ink.setTransform(dpr,0,0,dpr,0,0);
+    const family=getComputedStyle(heading).fontFamily;
+    ink.font=`600 ${font}px ${family}`;ink.direction=heading.dir;
+    const metrics=ink.measureText(heading.textContent);
+    const measured=Math.max(metrics.width,Math.abs(metrics.actualBoundingBoxLeft)+Math.abs(metrics.actualBoundingBoxRight));
+    if(measured>width*.88){font*=width*.88/measured;ink.font=`600 ${font}px ${family}`;}
     ink.textAlign='center';ink.textBaseline='middle';ink.fillStyle='#fff';ink.fillText(heading.textContent,width/2,height*.57);
+    host.dataset.fontSize=font.toFixed(2);
     gl.bindTexture(gl.TEXTURE_2D,texture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,mask);
     const pixels=ink.getImageData(0,0,mask.width,mask.height).data,data=[];
     bounds=[width,height,0,0];
@@ -165,44 +225,48 @@ document.querySelectorAll('[data-contact-vapor]').forEach(host=>{
     draw(reduced.matches?'hold':state);
     wake();
   }
+  const active=()=>visible&&!document.hidden&&!reduced.matches&&ready&&!lost;
   function tick(now){
-    frame=0;if(!visible||document.hidden||reduced.matches||!ready||lost){last=0;return;}
+    frame=0;if(!active()){last=0;return;}
     if(last)elapsed+=Math.min(.1,(now-last)/1000);last=now;
-    if(state==='enter'&&elapsed>=settings.enter){state='hold';elapsed=settings.enter;}
-    else if(state==='exit'&&elapsed>=settings.exit){state='hidden';}
-    draw();
-    if(state==='enter'||state==='exit')frame=requestAnimationFrame(tick);else last=0;
+    if(state==='enter'&&elapsed>=settings.enter){state='hold';elapsed=0;}
+    else if(state==='exit'&&elapsed>=settings.exit){state='hidden';elapsed=0;}
+    draw();wake();
   }
-  function wake(){if(!frame&&visible&&!document.hidden&&!reduced.matches&&ready&&!lost&&(state==='enter'||state==='exit')){last=0;frame=requestAnimationFrame(tick);}}
-  function stop(){cancelAnimationFrame(frame);frame=0;last=0;}
-  function enter(){
+  function wake(){
+    if(frame||timer||!active())return;
+    if(state==='enter'||state==='exit'){frame=requestAnimationFrame(tick);return;}
+    last=0;
+    if(state==='hold'){
+      timer=setTimeout(()=>{timer=0;if(!active())return;state='exit';elapsed=0;lastPhase='';draw();wake();},settings.hold*1000);
+    }else if(state==='hidden'){
+      timer=setTimeout(()=>{timer=0;if(active())enter((languageIndex+1)%greetings.length);},settings.gap*1000);
+    }
+  }
+  function stop(){cancelAnimationFrame(frame);clearTimeout(timer);frame=0;timer=0;last=0;}
+  function enter(index=languageIndex){
     stop();entered=true;visible=true;state='enter';elapsed=0;lastPhase='';
+    languageIndex=index;applyGreeting(host,heading,index);
     host.dataset.entryCount=String(Number(host.dataset.entryCount||0)+1);
-    draw(reduced.matches?'hold':state);wake();
+    resize();wake();
   }
-  // Animate out while the title is still visible, only when scrolling away.
-  window.addEventListener('scroll',()=>{
-    const delta=scrollY-previousY;previousY=scrollY;
-    if(!entered||!delta)return;
-    const rect=host.getBoundingClientRect();
-    const leaving=delta>0&&rect.top<innerHeight*.08||delta<0&&rect.bottom>innerHeight*.92;
-    if(leaving&&(state==='hold'||state==='enter')){
-      stop();state='exit';elapsed=0;lastPhase='';draw(reduced.matches?'hold':state);wake();
-    }else if((state==='exit'||state==='hidden')&&rect.top>=innerHeight*.08&&rect.bottom<=innerHeight*.92){enter();}
-  },{passive:true});
-  const observer=new IntersectionObserver(([entry])=>{
-    if(!entry.isIntersecting){visible=false;entered=false;state='waiting';stop();if(!reduced.matches&&!lost){clear();lastPhase='';host.dataset.phase='waiting';}return;}
-    if(!entered&&entry.intersectionRatio>=.65){
-      enter();
-    }else if(entered){visible=true;wake();}
-  },{threshold:[0,.65],rootMargin:'0px 0px -8% 0px'});observer.observe(host);
+  // Do not animate or regenerate particle buffers while the title is off-screen.
+  let observer=new IntersectionObserver(([entry])=>{
+    if(!entry.isIntersecting){
+      visible=false;entered=false;state='waiting';stop();languageIndex=0;applyGreeting(host,heading,0);
+      if(!reduced.matches&&!lost){clear();lastPhase='';host.dataset.phase='waiting';}
+      return;
+    }
+    if(!entered&&entry.intersectionRatio>=.4){enter(0);}
+    else if(entered){visible=entry.intersectionRatio>=.1;if(visible)wake();else stop();}
+  },{threshold:[0,.1,.4],rootMargin:'0px 0px -4% 0px'});observer.observe(host);
   new ResizeObserver(resize).observe(host);
   const sync=()=>{
     host.classList.toggle('is-vapor-reduced',reduced.matches);
-    if(reduced.matches){stop();lastPhase='';draw('hold');}else{lastPhase='';draw();wake();}
+    if(reduced.matches){stop();languageIndex=0;applyGreeting(host,heading,0);state='hold';elapsed=0;resize();}else if(visible){enter(0);}else{state='waiting';lastPhase='';draw();}
   };
   reduced.addEventListener('change',sync);document.addEventListener('visibilitychange',()=>document.hidden?stop():wake());
-  canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();lost=true;stop();host.classList.remove('is-vapor-ready');});
+  canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();lost=true;stop();host.classList.remove('is-vapor-ready');applyGreeting(host,heading,0);});
   window.addEventListener('pagehide',stop);window.addEventListener('pageshow',wake);
   document.fonts.ready.then(()=>{resize();sync();});
 });
