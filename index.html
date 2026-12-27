@@ -650,6 +650,17 @@ body:has(.water-stage.awaiting) .nav_wrap {opacity:0;pointer-events:none;visibil
  .film-title {grid-row:1;align-self:end;gap:4px}
  .film-award{font-size:10px}
 }
+
+/* Continue the same water field into the index, but veil it to 26% luminance.
+   The single fixed canvas is clipped to the work section; artwork and labels
+   remain above it. The original gallery layout applies when the index is offscreen. */
+.water-works.is-ink-extended>.ink-surface {
+ position:fixed;inset:0;width:100%;height:100dvh;z-index:0;
+ clip-path:inset(var(--film-ink-top,0px) 0 var(--film-ink-bottom,0px) 0);
+ mask-image:var(--film-ink-mask);-webkit-mask-image:var(--film-ink-mask);
+}
+.water-works.is-ink-extended .water-track,.water-works.is-ink-extended .film-index {z-index:1}
+.water-works.is-ink-extended .water-stage,.water-works.is-ink-extended .film-index {background:transparent}
 </style></head><body data-theme="light" id="top" class="has-neural-hero"><div class="page_wrap"><div class="page_code_wrap"><div class="page_code_base w-embed"><style>
 /* variables */
 :root {
@@ -2005,6 +2016,7 @@ document.querySelectorAll('.footer_wrap').forEach(footer=>{
 </script><script type="module">const track=document.querySelector('.water-track');
 if(track) {
   const stage=track.querySelector('.water-stage');
+  const works=track.closest('.water-works'),film=works.querySelector('.film-index');
   const button=stage.querySelector('.water-start');
   const orb=button.querySelector('.water-orb');
   const driftMs=600,gatherMs=1400;
@@ -2019,6 +2031,7 @@ if(track) {
   const scroller=()=>typeof lenis!=='undefined'?lenis:null;
   let canvas=stage.querySelector('canvas');
   let engine,loading,visible=false,rendererModule;
+  let extended=false,filmRect=null;
   let retryTimer=0,failedAttempts=0,contextLosses=0;
   const retryDelays=[600,1600,4200],maxAttempts=retryDelays.length+1;
   let w,h,step,top;
@@ -2296,9 +2309,34 @@ if(track) {
     }
     syncArtwork(shown);
   }
+  function updateInkExtent(){
+    // Share the existing fluid canvas across both work sections, including
+    // their visible boundary. No second WebGL context or duplicate render loop.
+    filmRect=film.getBoundingClientRect();
+    const filmVisible=filmRect.top<h&&filmRect.bottom>0;
+    if(filmVisible!==extended){
+      extended=filmVisible;
+      works.classList.toggle('is-ink-extended',extended);
+      if(extended)works.prepend(canvas);else stage.prepend(canvas);
+      stroke=null;previous=null;
+    }
+    if(extended){
+      const boundary=Math.max(0,Math.min(h,filmRect.top));
+      const fadeTo=Math.min(h,boundary+40);
+      const alpha=reduced.matches?0:.26;
+      const mask=boundary<=0
+        ?'linear-gradient(rgba(0,0,0,'+alpha+'),rgba(0,0,0,'+alpha+'))'
+        :'linear-gradient(to bottom,#000 0px,#000 '+boundary+'px,rgba(0,0,0,'+alpha+') '+fadeTo+'px,rgba(0,0,0,'+alpha+') 100%)';
+      works.style.setProperty('--film-ink-mask',mask);
+      works.style.setProperty('--film-ink-top',Math.max(0,works.getBoundingClientRect().top)+'px');
+      works.style.setProperty('--film-ink-bottom',Math.max(0,h-filmRect.bottom)+'px');
+    }
+    return filmVisible;
+  }
   function scrollUpdate(fromWheel=false){
     const delta=scrollY-top;
-    visible=delta>-h&&delta<track.offsetHeight;
+    const filmVisible=updateInkExtent();
+    visible=(delta>-h&&delta<track.offsetHeight)||filmVisible;
     if(visible)prepare();
     const locked=phase==='waiting'||(phase==='rising'&&!button.dataset.entered);
     const awaiting=locked&&delta>=-2&&delta<track.offsetHeight;
@@ -2417,7 +2455,12 @@ if(track) {
   function paint(event){
     if(!visible||event.pointerType==='touch')return;
     if(phase==='waiting'&&!stage.classList.contains('awaiting'))return;
-    const box=stage.getBoundingClientRect();
+    const box=extended?canvas.getBoundingClientRect():stage.getBoundingClientRect();
+    if(extended){
+      const area=works.getBoundingClientRect();
+      if(event.clientY<Math.max(0,area.top)||event.clientY>Math.min(h,area.bottom))return;
+      if(reduced.matches&&event.clientY>=filmRect.top)return;
+    }
     const to={x:event.clientX-box.left,y:event.clientY-box.top};
     if(to.y<0||to.y>h)return;
     const now=performance.now();
