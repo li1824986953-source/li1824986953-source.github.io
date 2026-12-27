@@ -1977,7 +1977,9 @@ if(track) {
   const recoveryAt=quietMs=>ease(clamp((quietMs-driftMs)/gatherMs));
   const scroller=()=>typeof lenis!=='undefined'?lenis:null;
   let canvas=stage.querySelector('canvas');
-  let engine,loading,visible=false;
+  let engine,loading,visible=false,rendererModule;
+  let retryTimer=0,failedAttempts=0,contextLosses=0;
+  const retryDelays=[600,1600,4200],maxAttempts=retryDelays.length+1;
   let w,h,step,top;
   // About six 120 px wheel notches for the rise, independent of viewport height.
   const wheelTravel=13*120;
@@ -2012,79 +2014,110 @@ if(track) {
     step=(track.offsetHeight-h)/3.5;
     resetProgress(galleryOffset(scrollY-top));
     cards.forEach((_,i)=>layout(i));
-    engine?.resize(w,h);
+    try{engine?.resize(w,h)}catch(error){if(stage.dataset.renderer==='webgl')recover(error);else console.warn('Water preview resize failed',error)}
     scrollUpdate();
   }
+  // Never leave a failed WebGL session stuck in the temporary renderer.
+  // The lightweight path only reveals art; no noisy brush strokes or rings.
   function fallback(){
-    const replacement=canvas.cloneNode();
+    if(stage.dataset.renderer==='fallback')return;
+    const replacement=canvas.cloneNode(false);
     canvas.replaceWith(replacement);
     canvas=replacement;
     const ctx=canvas.getContext('2d');
-    const trails=[];
+    stage.dataset.renderer='fallback';
+    orb.classList.remove('refracting');
+    lastSweep=-10000;
     engine={
       resize(width,height){canvas.width=width;canvas.height=height},
-      draw({age,image,depth,rect,stroke,time,scrubbing,disc}){
+      draw({image,depth,rect}){
+        if(!ctx)return false;
         ctx.clearRect(0,0,w,h);
-        if(stroke)trails.push({...stroke,time,power:disc?.sweep?.power||0});
-        while(trails.length&&(time-trails[0].time)*1000>driftMs+gatherMs)trails.shift();
-        ctx.lineCap='round';
-        for(const path of trails){
-          const faded=(time-path.time)/1.6;
-          if(faded>=1)continue;
-          ctx.strokeStyle='rgba(255,255,255,'+(.65*(1-faded))+')';
-          ctx.lineWidth=12+faded*18;
-          ctx.beginPath();ctx.moveTo(path.from.x,path.from.y);ctx.lineTo(path.to.x,path.to.y);ctx.stroke();
-        }
-        if(image){
-          ctx.globalAlpha=1-depth;
-          const width=rect.width*(1-depth*.4),height=rect.height*(1-depth*.4);
-          for(let y=0;y<height;y+=3){
-            const offset=Math.sin(y*.066-(scrubbing?depth:age)*10)*depth*36;
-            ctx.drawImage(image,0,y/height*image.naturalHeight,image.naturalWidth,3/height*image.naturalHeight,(w-width)/2+offset,(h-height)/2+y,width,3);
-          }
+        if(image&&rect){
+          const scale=1-depth*.07;
+          const width=rect.width*scale,height=rect.height*scale;
+          ctx.globalAlpha=1-ease(depth);
+          ctx.drawImage(image,(w-width)/2,(h-height)/2,width,height);
           ctx.globalAlpha=1;
         }
-        if(age<2){
-          ctx.lineWidth=1.6;ctx.strokeStyle='rgba(255,255,255,'+(1-age/2)+')';
-          for(let i=0;i<4;i++){
-            ctx.beginPath();ctx.arc(w/2,h/2,Math.max(0,age*Math.min(w,h)*.75-i*20),0,Math.PI*2);ctx.stroke();
-          }
-        }
-        if(disc){
-          ctx.save();
-          ctx.translate(w/2,h/2);
-          ctx.globalAlpha=disc.alpha;
-          ctx.fillStyle='#fafaf8';
-          const ripple=phase==='rising'?9*Math.sin(age*28)*disc.alpha:0;
-          ctx.beginPath();ctx.arc(0,0,Math.max(0,disc.radius+ripple),0,Math.PI*2);ctx.fill();
-          ctx.clip();
-          for(const path of trails){
-            const fade=1-recoveryAt((time-path.time)*1000);
-            if(!fade)continue;
-            ctx.globalAlpha=disc.alpha*fade;
-            ctx.strokeStyle='#070708';
-            ctx.lineWidth=(14+24*path.power)*fade;
-            ctx.beginPath();ctx.moveTo(path.from.x-w/2,path.from.y-h/2);
-            ctx.lineTo(path.to.x-w/2,path.to.y-h/2);ctx.stroke();
-          }
-          ctx.restore();
-        }
+        return false;
       }
     };
     engine.resize(w,h);
     wake();
   }
+  function retire(candidate){
+    // Release a failed or replaced GPU context rather than accumulate resources.
+    try{
+      const gl=candidate?.getContext('webgl2');
+      if(gl&&!gl.isContextLost())gl.getExtension('WEBGL_lose_context')?.loseContext();
+    }catch{}
+  }
+  function scheduleRetry(){
+    if(retryTimer||failedAttempts>=maxAttempts||contextLosses>=3)return;
+    retryTimer=setTimeout(()=>{
+      retryTimer=0;
+      if(visible&&!document.hidden)prepare();
+    },retryDelays[Math.max(0,Math.min(failedAttempts-1,retryDelays.length-1))]);
+  }
+  function recover(error){
+    console.warn('Water renderer interrupted',error);
+    const previousCanvas=canvas;
+    contextLosses++;
+    fallback();
+    retire(previousCanvas);
+    scheduleRetry();
+  }
+  function importWithDeadline(url){
+    let timer;
+    return Promise.race([
+      import(url),
+      new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Water renderer load timed out')),7000)})
+    ]).finally(()=>clearTimeout(timer));
+  }
   function prepare(){
     load(current);
-    if(!loading)loading=import('/ink-surface.js').then(({inkSurface})=>{
-      engine=inkSurface(canvas);
-      engine.resize(w,h);
-      canvas.addEventListener('webglcontextlost',fallback,{once:true});
-      wake();
-    }).catch(error=>{
-      console.warn('Water renderer unavailable',error);
-      fallback();
-    });
+    if(stage.dataset.renderer==='webgl'||retryTimer||failedAttempts>=maxAttempts||contextLosses>=3)return Promise.resolve();
+    if(loading)return loading;
+    let candidate;
+    const slowTimer=setTimeout(()=>{if(stage.dataset.renderer!=='webgl')fallback()},1500);
+    loading=(async()=>{
+      await Promise.resolve();
+      try{
+        // A failed module import is cached by the browser; retry using a
+        // different URL. A working module can be reused after context loss.
+        const suffix=failedAttempts?'&retry='+failedAttempts:'';
+        if(!rendererModule)rendererModule=await importWithDeadline('/ink-surface.js?v=water-recovery-1'+suffix);
+        if(!visible||document.hidden)return;
+        candidate=canvas.cloneNode(false);
+        candidate.width=1;candidate.height=1;
+        const next=rendererModule.inkSurface(candidate);
+        next.resize(w,h);
+        const gl=candidate.getContext('webgl2');
+        if(!gl||gl.isContextLost())throw new Error('WebGL context unavailable');
+        canvas.replaceWith(candidate);
+        canvas=candidate;
+        engine=next;
+        stage.dataset.renderer='webgl';
+        failedAttempts=0;
+        orb.classList.remove('refracting');
+        lastSweep=-10000;
+        candidate.addEventListener('webglcontextlost',event=>{
+          if(canvas!==candidate||stage.dataset.renderer!=='webgl')return;
+          recover(new Error('WebGL context lost'));
+        },{once:true});
+        wake();
+      }catch(error){
+        retire(candidate);
+        console.warn('Water renderer unavailable',error);
+        failedAttempts++;
+        fallback();
+        scheduleRetry();
+      }finally{
+        clearTimeout(slowTimer);
+        loading=null;
+      }
+    })();
     return loading;
   }
   function wake(){
@@ -2155,10 +2188,15 @@ if(track) {
     const inkActive=now-lastPaint<9000;
     let moving=false;
     if(engine&&(phase!=='waiting'||inkActive||orb.classList.contains('refracting'))){
-      const disc=refractOrb(now,age);
+      const disc=stage.dataset.renderer==='webgl'?refractOrb(now,age):null;
       orb.classList.toggle('refracting',!!disc);
-      moving=engine.draw({w,h,dt,time:now/1000,age,stroke,depth,impact,pressed,reduced:reduced.matches,scrubbing:phase==='scrubbing',
-        image,rect:sizes[current],disc});
+      try{
+        moving=engine.draw({w,h,dt,time:now/1000,age,stroke,depth,impact,pressed,reduced:reduced.matches,scrubbing:phase==='scrubbing',
+          image,rect:sizes[current],disc});
+      }catch(error){
+        if(stage.dataset.renderer==='webgl')recover(error);
+        else console.warn('Water preview draw failed',error);
+      }
       stroke=null;
     }
     if(increments.length||phase==='rising'||moving||pressed||age<2.6||inkActive)wake();
@@ -2168,7 +2206,8 @@ if(track) {
     button.disabled=true;
     if(Math.abs(scrollY-top)>1)jump(top);
     resetProgress(0);
-    await prepare();
+    await Promise.race([prepare(),new Promise(resolve=>setTimeout(resolve,1600))]);
+    if(!engine)fallback();
     if(phase!=='waiting')return;
     load(current+1);
     impact=lastFrame=performance.now();
@@ -2302,7 +2341,7 @@ if(track) {
   window.addEventListener('resize',resize);
   window.addEventListener('load',resize);
   document.fonts.ready.then(resize);
-  document.addEventListener('visibilitychange',wake);
+  document.addEventListener('visibilitychange',()=>{if(visible&&!document.hidden)prepare();wake()});
   function paint(event){
     if(!visible||event.pointerType==='touch')return;
     if(phase==='waiting'&&!stage.classList.contains('awaiting'))return;
