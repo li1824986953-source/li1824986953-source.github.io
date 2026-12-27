@@ -2147,7 +2147,7 @@ if(track) {
         // A failed module import is cached by the browser; retry using a
         // different URL. A working module can be reused after context loss.
         const suffix=failedAttempts?'&retry='+failedAttempts:'';
-        if(!rendererModule)rendererModule=await importWithDeadline('/ink-surface.js?v=water-recovery-1'+suffix);
+        if(!rendererModule)rendererModule=await importWithDeadline('/ink-surface.js?v=water-continuity-2'+suffix);
         if(!visible||document.hidden)return;
         candidate=canvas.cloneNode(false);
         candidate.width=1;candidate.height=1;
@@ -2332,7 +2332,7 @@ if(track) {
     if(extended){
       areaTop=Math.max(0,entered?infoRect.top:workRect.top);
       areaBottom=Math.min(h,entered?contactRect.bottom:filmRect.bottom);
-      const alpha=reduced.matches?0:.26;
+      const alpha=reduced.matches?0:.35;
       const faded='rgba(0,0,0,'+alpha+')';
       const workTop=Math.max(0,Math.min(h,workRect.top));
       const workBottom=Math.max(workTop,Math.min(h,filmRect.top));
@@ -2340,7 +2340,7 @@ if(track) {
       // back to quiet ink for the index and contact. Clip before the intro.
       const mask=workTop>=h||workBottom<=0||workBottom===workTop
         ?'linear-gradient('+faded+','+faded+')'
-        :'linear-gradient(to bottom,'+faded+' '+Math.max(0,workTop-40)+'px,#000 '+workTop+'px,#000 '+workBottom+'px,'+faded+' '+Math.min(h,workBottom+40)+'px)';
+        :'linear-gradient(to bottom,'+faded+' '+Math.max(0,workTop-100)+'px,#000 '+workTop+'px,#000 '+workBottom+'px,'+faded+' '+Math.min(h,workBottom+100)+'px)';
       page.style.setProperty('--film-ink-mask',mask);
       page.style.setProperty('--film-ink-top',areaTop+'px');
       page.style.setProperty('--film-ink-bottom',Math.max(0,h-areaBottom)+'px');

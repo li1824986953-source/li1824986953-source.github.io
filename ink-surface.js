@@ -868,12 +868,18 @@ var Renderer = class {
     const q = C.quality[this.quality], dpr = Math.min(devicePixelRatio || 1, q.dpr), w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
     if (!force && w === this.canvas.width && h === this.canvas.height) return;
     this.clearMeter();
+    // Keep only the live fluid textures during a quality change at the same
+    // CSS viewport size. Other old buffers are freed before allocating new ones.
+    const fields = ["velocity", "water", "dye", "pigments"];
+    const preserved = this.width === innerWidth && this.height === innerHeight && this.dye
+      ? fields.map(name => this[name].read) : [];
     this.width = innerWidth;
     this.height = innerHeight;
     this.canvas.width = w;
     this.canvas.height = h;
     const gl = this.gl;
     for (const b of this.buffers) {
+      if (preserved.includes(b)) continue;
       gl.deleteTexture(b.texture);
       gl.deleteFramebuffer(b.fbo);
     }
@@ -881,15 +887,35 @@ var Renderer = class {
     const [sw, sh] = this.dimensions(C.fluid.sim), [dw, dh] = this.dimensions(Math.min(q.dye, this.smallDyeCap ?? Infinity));
     this.velocity = this.pair(sw, sh);
     this.water = this.pair(sw, sh, true);
-    this.waterLife = 0;
-    this.waterImpulses = [];
+    if (!preserved.length) {
+      this.waterLife = 0;
+      this.waterImpulses = [];
+    }
     this.pressure = this.pair(sw, sh);
     this.divergence = this.buffer(sw, sh);
     this.curl = this.buffer(sw, sh);
     this.dye = this.pair(dw, dh, true);
     this.pigments = this.pair(dw, dh, true);
-    this.previous.clear();
-    this.guidePrevious = null;
+    if (!preserved.length) {
+      this.previous.clear();
+      this.guidePrevious = null;
+    } else {
+      // Resample the live fields on the GPU so lowering resolution does not erase ink.
+      try {
+        fields.forEach((name, index) => {
+          const src = preserved[index], dst = this[name].read;
+          gl.bindFramebuffer(gl.READ_FRAMEBUFFER, src.fbo);
+          gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, dst.fbo);
+          gl.blitFramebuffer(0, 0, src.w, src.h, 0, 0, dst.w, dst.h, gl.COLOR_BUFFER_BIT, gl.LINEAR);
+        });
+      } finally {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        for (const buffer of preserved) {
+          gl.deleteTexture(buffer.texture);
+          gl.deleteFramebuffer(buffer.fbo);
+        }
+      }
+    }
     this.background = this.buffer(w, h);
     this.material = this.buffer(w, h);
     this.blurA = this.buffer(Math.max(1, Math.round(w / 4)), Math.max(1, Math.round(h / 4)));
